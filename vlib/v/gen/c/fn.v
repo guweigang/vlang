@@ -19778,6 +19778,15 @@ fn (mut g FlatGen) implicit_veb_ctx_type() types.Type {
 }
 
 fn (mut g FlatGen) fn_node_return_type(node flat.Node, module_name string) types.Type {
+	// Lifted literals can share a synthetic short name across modules. Their
+	// lowered declarations already carry the resolved return type, including
+	// void, so a bare signature from another module must not set their ABI.
+	if c_short_name_view(node.value).starts_with('__anon_fn_') {
+		declared := g.tc.parse_resolution_type(node.typ)
+		if declared !is types.Unknown {
+			return declared
+		}
+	}
 	// Runtime helpers in `builtin` can share their bare name with a user function
 	// in `main`. The global bare-name signature table is ambiguous in that case;
 	// the declaration annotation remains module-local and authoritative.
