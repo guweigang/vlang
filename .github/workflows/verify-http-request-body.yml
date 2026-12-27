@@ -1,0 +1,41 @@
+name: Verify vlang/v PR 37565
+on:
+  push:
+    branches: [codex/verify-pr-37565]
+permissions:
+  contents: read
+jobs:
+  http:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            cc: cc
+          - os: macos-15
+            cc: cc
+          - os: windows-2022
+            cc: msvc
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: d789faafce3a645427a75053cab27a2b7ba31c16
+          persist-credentials: false
+      - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756
+        if: runner.os == 'Windows'
+        with:
+          arch: x64
+      - uses: ./.github/actions/setup-v
+        with:
+          use-prebuilt: 'false'
+          bootstrap-fallback: 'true'
+          symlink: 'false'
+      - shell: bash
+        env:
+          TEST_CC: ${{ matrix.cc }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = d789faafce3a645427a75053cab27a2b7ba31c16
+          ./v -cc "$TEST_CC" -gc none test vlib/net/http/request_body_test.v vlib/net/http/server_tls_test.v
